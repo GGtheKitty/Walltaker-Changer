@@ -420,10 +420,11 @@ class MainActivity : AppCompatActivity() {
         targetText.text =
             "${heading}You are using ${data.username}'s id ${data.id}\n\n$setter$description\n\nThe link terms are: ${data.terms}\n\nThe blacklist tags are: ${data.blacklist}"
 
-        if (data.post_url.isNotEmpty()) {
+        if (!isFinishing && !isDestroyed && data.post_url.isNotEmpty()) {
             targetImage.scaleType = ImageView.ScaleType.CENTER_INSIDE
             Glide.with(this).load(data.post_url).fitCenter().into(targetImage)
         }
+
     }
 }
 
