@@ -12,7 +12,6 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
@@ -31,6 +30,8 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.getSystemService
+import androidx.core.net.toUri
 import androidx.preference.PreferenceManager
 import com.bumptech.glide.Glide
 import com.google.gson.GsonBuilder
@@ -222,7 +223,7 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT > Build.VERSION_CODES.Q) {
             if (!Environment.isExternalStorageManager()) {
                 val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
-                intent.data = Uri.parse("package:" + this.packageName)
+                intent.data = ("package:" + this.packageName).toUri()
                 this.startActivity(intent)
             }
 
@@ -244,10 +245,10 @@ class MainActivity : AppCompatActivity() {
     private fun ignoreBatteryOptimization() {
         val intent = Intent()
         val packageName = packageName
-        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-        if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+        val pm = getSystemService<PowerManager>()
+        if (pm?.isIgnoringBatteryOptimizations(packageName) != true) {
             intent.action = Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
-            intent.data = Uri.parse("package:$packageName")
+            intent.data = "package:$packageName".toUri()
             startActivity(intent)
         }
     }
@@ -405,12 +406,12 @@ class MainActivity : AppCompatActivity() {
             "LOCK" -> "Lockscreen Link\n"
             else -> ""
         }
-        val setter = if (data.set_by.isNullOrEmpty()) {
+        val setter = if (data.set_by.isEmpty()) {
             "The wallpaper has been set by an anonymous user"
         } else {
             "The wallpaper has been set by ${data.set_by}"
         }
-        val description = if (data.post_description.isNullOrEmpty()) {
+        val description = if (data.post_description.isEmpty()) {
             ""
         } else {
             "\n\nThe post description is ${data.post_description}"
@@ -419,7 +420,7 @@ class MainActivity : AppCompatActivity() {
         targetText.text =
             "${heading}You are using ${data.username}'s id ${data.id}\n\n$setter$description\n\nThe link terms are: ${data.terms}\n\nThe blacklist tags are: ${data.blacklist}"
 
-        if (!data.post_url.isNullOrEmpty()) {
+        if (data.post_url.isNotEmpty()) {
             targetImage.scaleType = ImageView.ScaleType.CENTER_INSIDE
             Glide.with(this).load(data.post_url).fitCenter().into(targetImage)
         }

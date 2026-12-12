@@ -10,7 +10,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.RectF
-import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.Handler
@@ -21,14 +20,17 @@ import android.util.DisplayMetrics
 import android.util.Log
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
+import androidx.core.content.edit
+import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
 import androidx.preference.PreferenceManager
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.FutureTarget
 import com.github.kittinunf.fuel.Fuel
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -167,44 +169,50 @@ class Updater {
                         new = true
                     }
                 } else {
-                    lastHomeData?.let {
+                    lastHomeData?.let { data ->
                         handleStaticUpdate(
                             context,
-                            it,
+                            data,
                             listOf(WallpaperManager.FLAG_SYSTEM),
                             iFitH,
                             "",
                             "download1",
                             skipCache = true
-                        ) { lastUrlHome = it }
+                        ) {  url ->
+                            lastUrlHome = url
+                        }
                     }
                 }
-                lastLockData?.let {
+                lastLockData?.let {data ->
                     handleStaticUpdate(
                         context,
-                        it,
+                        data,
                         listOf(WallpaperManager.FLAG_LOCK),
                         iFitL,
                         "",
                         "download2",
                         skipCache = true
-                    ) { lastUrlLock = it }
+                    ) {  url ->
+                        lastUrlHome = url
+                    }
                 }
             } else {
                 val flags = mutableListOf<Int>()
                 if (setHome) flags.add(WallpaperManager.FLAG_SYSTEM)
                 if (setLock) flags.add(WallpaperManager.FLAG_LOCK)
                 if (flags.isNotEmpty()) {
-                    lastSingleData?.let {
+                    lastSingleData?.let {data ->
                         handleStaticUpdate(
                             context,
-                            it,
+                            data,
                             flags,
                             iFit,
                             "",
                             "download",
                             skipCache = true
-                        ) { lastUrl = it }
+                        ) { url ->
+                            lastUrl = url
+                        }
                     }
                 }
             }
@@ -387,7 +395,7 @@ class Updater {
                     downloadFile(post_url)
                 }
                 liveUrl = data.post_url
-                sharedPreferences.edit().putString("lastLiveWallpaperUrl", liveUrl).apply()
+                sharedPreferences.edit { putString("lastLiveWallpaperUrl", liveUrl) }
                 new = true
             }
         }
@@ -403,7 +411,7 @@ class Updater {
             updateLastUrl: (String) -> Unit
         ) {
             val imageUrl = data.post_url
-            if (imageUrl.isNullOrEmpty()) {
+            if (imageUrl.isEmpty()) {
                 return
             }
             if (!skipCache && imageUrl == lastKnownUrl) {
@@ -443,7 +451,7 @@ class Updater {
                                 futureTarget.get()
                             } catch (e: Exception) {
                                 Glide.with(context).clear(futureTarget)
-                                if (data.post_thumbnail_url.isNullOrEmpty()) throw e
+                                if (data.post_thumbnail_url.isEmpty()) throw e
                                 Log.w(TAG, "Failed to load post_url, trying thumbnail fallback: $imageUrl", e)
                                 acquiredTarget = loadBitmapTarget(context, data.post_thumbnail_url, width, height)
                                 acquiredTarget.get()
@@ -533,7 +541,7 @@ class Updater {
                                     "Wallpaper set by $set_by"
                                 }
                             }
-                        }).toString())
+                        }))
                     )
                     .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             notificationManager.notify(0, builder.build())
@@ -542,7 +550,7 @@ class Updater {
         private fun bitmapResizer(bitmap: Bitmap, targetHeight: Int, targetWidth: Int): Bitmap {
 
             val resizedBitmap =
-                Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
+                createBitmap(targetWidth, targetHeight)
             val canvas = Canvas(resizedBitmap)
             val left = (targetWidth - bitmap.width) / 2f
             val top = (targetHeight - bitmap.height) / 2f
@@ -593,7 +601,7 @@ class Updater {
 
         private fun downloadFile(url: String?) {
             if (url != null) {
-                val uri = Uri.parse(url)
+                val uri = url.toUri()
                 val dI = uri.lastPathSegment.toString()
                 if (!File(Environment.getExternalStorageDirectory().absolutePath + "/WTchanger/$dI").exists()) {
                     val folder =

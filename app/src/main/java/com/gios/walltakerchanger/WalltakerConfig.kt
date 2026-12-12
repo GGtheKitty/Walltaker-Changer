@@ -1,7 +1,7 @@
 package com.gios.walltakerchanger
 
 import android.content.SharedPreferences
-import android.net.Uri
+import androidx.core.net.toUri
 
 const val DEFAULT_WALLTAKER_SERVER = "https://www.walltaker.com"
 
@@ -17,7 +17,7 @@ fun walltakerServer(sharedPreferences: SharedPreferences): String {
 }
 
 fun walltakerCableUrl(sharedPreferences: SharedPreferences): String {
-    val server = Uri.parse(walltakerServer(sharedPreferences))
+    val server = walltakerServer(sharedPreferences).toUri()
     val scheme = if (server.scheme == "http") "ws" else "wss"
     return server.buildUpon()
         .scheme(scheme)
