@@ -2,7 +2,10 @@ package com.gios.walltakerchanger
 
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.text.InputType
 import androidx.appcompat.app.AppCompatActivity
+import androidx.preference.EditTextPreference
+import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 
 class SettingsActivity : AppCompatActivity() {
@@ -22,6 +25,19 @@ class SettingsActivity : AppCompatActivity() {
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.root_preferences, rootKey)
+            findPreference<EditTextPreference>("apiKey")?.apply {
+                setOnBindEditTextListener { editText ->
+                    editText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    editText.setSingleLine(true)
+                    editText.setSelection(editText.text.length)
+                }
+                summaryProvider = Preference.SummaryProvider<EditTextPreference> { preference ->
+                    getString(
+                        if (preference.text.isNullOrBlank()) R.string.walltaker_api_key_not_set
+                        else R.string.walltaker_api_key_set
+                    )
+                }
+            }
         }
 
         override fun onResume() {

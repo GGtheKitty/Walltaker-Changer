@@ -7,6 +7,10 @@
             app:summary="Server used for API and websocket connections"
             app:defaultValue="https://www.walltaker.com"
             app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="apiKey"
+            app:title="@string/walltaker_api_key_title"
+            app:dialogMessage="@string/walltaker_api_key_help" />
         <SwitchPreferenceCompat
             app:key="notifi"
             app:title="Notifications"

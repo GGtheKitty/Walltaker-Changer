@@ -36,7 +36,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
@@ -76,8 +75,9 @@ class Updater {
             val sharedPreferences = refreshSettings(appContext)
 
             val cableUrl = walltakerCableUrl(sharedPreferences)
+            val apiKey = sharedPreferences.getString("apiKey", "")?.trim().orEmpty()
             val subscriptions = buildSubscriptions()
-            val newKey = "$cableUrl|${subscriptions.joinToString { "${it.linkId}:${it.target}" }}"
+            val newKey = "$cableUrl|$apiKey|${subscriptions.joinToString { "${it.linkId}:${it.target}" }}"
 
             synchronized(lock) {
                 if (newKey == activeKey && sockets.isNotEmpty()) {
@@ -87,7 +87,7 @@ class Updater {
                 closeSockets()
                 activeKey = newKey
                 subscriptions.forEach { subscription ->
-                    val connection = openSocket(appContext, cableUrl, subscription)
+                    val connection = openSocket(appContext, cableUrl, apiKey, subscription)
                     sockets.add(connection)
                     connection.start()
                 }
@@ -121,7 +121,7 @@ class Updater {
                 }
             }
             when (key) {
-                "serverUrl", "id", "IdHome", "IdLock", "multimode", "liveS", "liveM" -> {
+                "serverUrl", "apiKey", "id", "IdHome", "IdLock", "multimode", "liveS", "liveM" -> {
                     forceReconnect(context)
                 }
 
@@ -234,12 +234,10 @@ class Updater {
         private fun openSocket(
             context: Context,
             cableUrl: String,
+            apiKey: String,
             subscription: LinkSubscription
         ): ReconnectingWebSocket {
-            val request = Request.Builder()
-                .url(cableUrl)
-                .header("User-Agent", "Walltaker-Changer/$versio")
-                .build()
+            val request = walltakerSocketRequest(cableUrl, versio, apiKey)
 
             val listener = object : WebSocketListener() {
                 override fun onOpen(webSocket: WebSocket, response: Response) {

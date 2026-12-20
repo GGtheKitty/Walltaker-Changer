@@ -18,4 +18,8 @@
     <string name="panic">Panic</string>
 
     <string name="action_update" />
+    <string name="walltaker_api_key_title">API key (optional)</string>
+    <string name="walltaker_api_key_help">Enter your Walltaker account API key to access protected links. Leave blank for public links.</string>
+    <string name="walltaker_api_key_not_set">Not set (optional)</string>
+    <string name="walltaker_api_key_set">Configured</string>
 </resources>
